@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>FlowClip Studio — AI Video Creator & Downloader</title>
+<style>
+  :root {
+    --bg: #070912;
+    --panel: #0e1424;
+    --panel-2: #162038;
+    --border: #253556;
+    --accent: #3b82f6;
+    --violet: #8b5cf6;
+    --emerald: #10b981;
+    --gold: #f59e0b;
+    --cyan: #38bdf8;
+    --rose: #f43f5e;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    min-height: 100vh;
+    line-height: 1.45;
+  }
+  .wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  header {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .logo {
+    width: 42px; height: 42px; border-radius: 12px;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6, #10b981);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 900;
+  }
+  .brand h1 { margin: 0; font-size: 18px; font-weight: 900; }
+  .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+
+  .status-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    background: #080c16;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--cyan);
+  }
+  .pill.gold { color: var(--gold); }
+  .pill.green { color: var(--emerald); }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 14px;
+    align-items: start;
+  }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .card h2, .card h3 { margin: 0 0 6px; font-size: 16px; font-weight: 900; }
+  .sub { margin: 0 0 12px; font-size: 12.5px; color: var(--muted); }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  input, select, textarea {
+    width: 100%;
+    background: #070b14;
+    border: 1px solid #2b3c60;
+    color: var(--text);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 13px;
+    font-family: inherit;
+  }
+  textarea { min-height: 76px; resize: vertical; }
+
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #fff;
+    cursor: pointer;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-blue { background: linear-gradient(135deg, #2563eb, #7c3aed); }
+  .btn-green { background: linear-gradient(135deg, #059669, #10b981); }
+  .btn-gold { background: linear-gradient(135deg, #d97706, #f59e0b); color: #090d16; }
+  .btn-rose { background: linear-gradient(135deg, #e11d48, #be123c); }
+  .btn-dark { background: var(--panel-2); border: 1px solid var(--border); }
+
+  .player-box {
+    background: #060911;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px;
+  }
+  .player-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 800;
+    margin-bottom: 8px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  canvas#gen-canvas {
+    width: 100%;
+    height: 230px;
+    border-radius: 10px;
+    background: #0b1222;
+    display: block;
+  }
+  video#dl-preview {
+    width: 100%;
+    max-height: 210px;
+    border-radius: 10px;
+    background: #05080f;
+    border: 1px solid var(--border);
+    margin-top: 10px;
+    display: none;
+  }
+  .prompt-box {
+    margin-top: 10px;
+    background: #05080f;
+    border: 1px dashed #334155;
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 12px;
+    color: #cbd5e1;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .clips-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .clip-card {
+    background: #080c16;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .clip-card strong { font-size: 13.5px; }
+  .clip-card p { margin: 4px 0 0; font-size: 12px; color: #cbd5e1; }
+
+  #toast {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1e293b;
+    border: 1px solid var(--emerald);
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    display: none;
+    z-index: 99;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">🌊</div>
+      <div>
+        <h1>FlowClip Studio</h1>
+        <p>Prompt-to-Motion Video Generator & Direct Video Downloader</p>
+      </div>
+    </div>
+    <div class="status-row">
+      <div class="pill" id="p-aspect">16:9</div>
+      <div class="pill gold" id="p-timer">00:00</div>
+      <div class="pill green" id="p-state">Ready</div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- Left: Prompt & Scene Generator Controls -->
+    <div class="card">
+      <h2>🎬 Generate Video Shot</h2>
+      <p class="sub">Describe your scene, pick camera movement and visual mood, then generate & download your clip.</p>
+
+      <div class="form-grid">
+        <div>
+          <label for="f-style">Visual Style / Mood</label>
+          <select id="f-style">
+            <option value="cinematic-neon">Neon Synthwave & Glow</option>
+            <option value="golden-hour">Golden Hour & Warm Light</option>
+            <option value="emerald-tech">Emerald Cyber Grid</option>
+            <option value="crimson-pulse">Crimson Action Pulse</option>
+          </select>
+        </div>
+        <div>
+          <label for="f-camera">Camera Motion</label>
+          <select id="f-camera">
+            <option value="push">Smooth Dolly Push</option>
+            <option value="orbit">Dynamic Wave Orbit</option>
+            <option value="drift">Slow Horizon Drift</option>
+          </select>
+        </div>
+        <div>
+          <label for="f-ratio">Aspect Ratio Label</label>
+          <select id="f-ratio">
+            <option value="16:9" selected>16:9 Widescreen</option>
+            <option value="9:16">9:16 Vertical</option>
+            <option value="1:1">1:1 Square</option>
+          </select>
+        </div>
+        <div>
+          <label for="f-clip-sec">Auto-Stop Clip Length (sec)</label>
+          <select id="f-clip-sec">
+            <option value="6" selected>6 Seconds (Fast Clip)</option>
+            <option value="10">10 Seconds</option>
+            <option value="15">15 Seconds</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label for="f-prompt">Scene Prompt</label>
+        <textarea id="f-prompt" placeholder="e.g. Glowing energy waves pulsing through a futuristic night city horizon with light trails..."></textarea>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-blue" id="btn-gen-clip">⚡ Generate & Record Video</button>
+        <button class="btn btn-rose" id="btn-stop-clip" disabled>⏹️ Stop & Save Video</button>
+        <button class="btn btn-gold" id="btn-save-preset">💾 Save Prompt Card</button>
+      </div>
+    </div>
+
+    <!-- Right: Live Canvas Generator + Downloadable Video Output -->
+    <div class="card">
+      <h3>📥 Video Stage & Download</h3>
+      <p class="sub">Watch the generated motion clip and download the recorded video file when ready.</p>
+
+      <div class="player-box">
+        <div class="player-top">
+          <span id="stage-title">Live Motion Stage</span>
+          <span style="color:var(--gold);" id="stage-motion">Dolly Push</span>
+        </div>
+        <canvas id="gen-canvas" width="480" height="230"></canvas>
+        <video id="dl-preview" controls playsinline></video>
+
+        <div class="btn-row">
+          <button class="btn btn-green" id="btn-dl-last" disabled>⬇️ Download Video File</button>
+          <button class="btn btn-dark" id="btn-copy-prompt">📋 Copy Full Prompt</button>
+        </div>
+
+        <div class="prompt-box" id="full-prompt-box">Enter a prompt and click "Generate & Record Video" to create a downloadable video file.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved Prompt / Clip Cards -->
+  <div class="card">
+    <h3>🗂️ Saved Prompts & Quick Presets</h3>
+    <p class="sub">Click any saved card to load its prompt and style back into the video generator.</p>
+    <div class="clips-grid" id="clips-grid"></div>
+  </div>
+</div>
+
+<div id="toast">Ready!</div>
+
+<script>
+(function() {
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    clearTimeout(t._t);
+    t._t = setTimeout(() => { t.style.display = 'none'; }, 2300);
+  }
+
+  function loadJSON(k, fb) {
+    try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch (e) { return fb; }
+  }
+  function saveJSON(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+  }
+
+  const PALETTES = {
+    'cinematic-neon': { a: '#090d1a', b: '#311042', p1: '#38bdf8', p2: '#a855f7', label: 'Neon Synthwave' },
+    'golden-hour': { a: '#1c1008', b: '#78350f', p1: '#fbbf24', p2: '#fb7185', label: 'Golden Hour' },
+    'emerald-tech': { a: '#041412', b: '#064e3b', p1: '#34d399', p2: '#22d3ee', label: 'Emerald Cyber' },
+    'crimson-pulse': { a: '#190710', b: '#881337', p1: '#fb7185', p2: '#f59e0b', label: 'Crimson Pulse' }
+  };
+
+  let presets = loadJSON('flowclip_presets', [
+    {
+      title: 'Neon Horizon Pulse',
+      style: 'cinematic-neon',
+      camera: 'orbit',
+      ratio: '16:9',
+      prompt: 'Glowing neon light waves curving across a dark futuristic horizon with crisp depth and motion'
+    },
+    {
+      title: 'Golden Sunset Drift',
+      style: 'golden-hour',
+      camera: 'drift',
+      ratio: '9:16',
+      prompt: 'Warm golden light beams drifting over layered canyons with smooth cinematic camera glide'
+    }
+  ]);
+
+  let activePromptText = '';
+  let tPhase = 0;
+  let recorder = null;
+  let recordedChunks = [];
+  let lastBlobUrl = null;
+  let lastExtension = 'webm';
+  let recTimer = null;
+  let elapsedSec = 0;
+
+  const canvas = document.getElementById('gen-canvas');
+  const ctx = canvas.getContext('2d');
+  const videoEl = document.getElementById('dl-preview');
+
+  function formatPrompt() {
+    const raw = document.getElementById('f-prompt').value.trim() || 'Cinematic animated scene with smooth camera movement and rich lighting';
+    const pal = PALETTES[document.getElementById('f-style').value] || PALETTES['cinematic-neon'];
+    const cam = document.getElementById('f-camera').value;
+    const ratio = document.getElementById('f-ratio').value;
+    return `${raw} — ${pal.label} style, ${cam} camera motion, ${ratio} framing, smooth 24fps motion`;
+  }
+
+  function refreshMetaUI() {
+    const ratio = document.getElementById('f-ratio').value;
+    const pal = PALETTES[document.getElementById('f-style').value] || PALETTES['cinematic-neon'];
+    const cam = document.getElementById('f-camera').value;
+    document.getElementById('p-aspect').textContent = ratio;
+    document.getElementById('stage-motion').textContent = `${pal.label} • ${cam}`;
+    activePromptText = formatPrompt();
+    document.getElementById('full-prompt-box').textContent = activePromptText;
+  }
+
+  ['f-style', 'f-camera', 'f-ratio', 'f-prompt'].forEach(id => {
+    document.getElementById(id).addEventListener('input', refreshMetaUI);
+    document.getElementById(id).addEventListener('change', refreshMetaUI);
+  });
+
+  function renderPresets() {
+    const grid = document.getElementById('clips-grid');
+    grid.innerHTML = '';
+    presets.forEach((pr, idx) => {
+      const card = document.createElement('div');
+      card.className = 'clip-card';
+      card.innerHTML = `
+        <div>
+          <strong>${pr.title}</strong>
+          <div style="font-size:11px; color:#fbbf24; font-weight:700; margin-top:2px;">${pr.ratio} • ${pr.camera}</div>
+          <p>${pr.prompt}</p>
+        </div>
+        <div class="btn-row" style="margin-top:6px;">
+          <button class="btn btn-blue load-p" style="padding:7px 11px; font-size:11.5px;">Use Prompt</button>
+          <button class="btn btn-dark del-p" style="padding:7px 10px; font-size:11.5px;">✕</button>
+        </div>
+      `;
+      card.querySelector('.load-p').addEventListener('click', () => {
+        document.getElementById('f-style').value = pr.style;
+        document.getElementById('f-camera').value = pr.camera;
+        document.getElementById('f-ratio').value = pr.ratio;
+        document.getElementById('f-prompt').value = pr.prompt;
+        refreshMetaUI();
+        toast('Loaded preset: ' + pr.title);
+      });
+      card.querySelector('.del-p').addEventListener('click', () => {
+        presets.splice(idx, 1);
+        saveJSON('flowclip_presets', presets);
+        renderPresets();
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  document.getElementById('btn-save-preset').addEventListener('click', () => {
+    const txt = document.getElementById('f-prompt').value.trim();
+    if (!txt) { toast('Type a prompt first.'); return; }
+    presets.unshift({
+      title: txt.split(' ').slice(0, 4).join(' ') + ' Shot',
+      style: document.getElementById('f-style').value,
+      camera: document.getElementById('f-camera').value,
+      ratio: document.getElementById('f-ratio').value,
+      prompt: txt
+    });
+    saveJSON('flowclip_presets', presets);
+    renderPresets();
+    toast('💾 Saved prompt card!');
+  });
+
+  function triggerDownload() {
+    if (!lastBlobUrl) return;
+    const a = document.createElement('a');
+    a.href = lastBlobUrl;
+    a.download = `flowclip-video.${lastExtension}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast(`⬇️ Downloading flowclip-video.${lastExtension}`);
+  }
+
+  document.getElementById('btn-dl-last').addEventListener('click', triggerDownload);
+
+  document.getElementById('btn-copy-prompt').addEventListener('click', () => {
+    refreshMetaUI();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(activePromptText).then(() => toast('📋 Copied prompt!')).catch(() => toast('Prompt ready'));
+    } else {
+      toast('Prompt ready');
+    }
+  });
+
+  function finishRecording() {
+    clearInterval(recTimer);
+    document.getElementById('btn-gen-clip').disabled = false;
+    document.getElementById('btn-stop-clip').disabled = true;
+    document.getElementById('p-state').textContent = 'Ready';
+
+    if (!recordedChunks.length) {
+      toast('No video frames captured.');
+      return;
+    }
+
+    const mime = (recorder && recorder.mimeType) || 'video/webm';
+    lastExtension = mime.includes('mp4') ? 'mp4' : 'webm';
+    const blob = new Blob(recordedChunks, { type: mime });
+    if (lastBlobUrl) {
+      try { URL.revokeObjectURL(lastBlobUrl); } catch (e) {}
+    }
+    lastBlobUrl = URL.createObjectURL(blob);
+    videoEl.src = lastBlobUrl;
+    videoEl.style.display = 'block';
+    document.getElementById('btn-dl-last').disabled = false;
+    toast(`✅ Video ready! Click "Download Video File" (.${lastExtension})`);
+  }
+
+  document.getElementById('btn-gen-clip').addEventListener('click', () => {
+    refreshMetaUI();
+    if (typeof MediaRecorder === 'undefined' || !canvas.captureStream) {
+      toast('Video recording is not supported in this browser view.');
+      return;
+    }
+    try {
+      const stream = canvas.captureStream(24);
+      const candidates = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
+      const chosen = candidates.find(c => MediaRecorder.isTypeSupported(c)) || '';
+      recorder = chosen ? new MediaRecorder(stream, { mimeType: chosen }) : new MediaRecorder(stream);
+      recordedChunks = [];
+      elapsedSec = 0;
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
+      };
+      recorder.onstop = finishRecording;
+
+      recorder.start(400);
+      document.getElementById('btn-gen-clip').disabled = true;
+      document.getElementById('btn-stop-clip').disabled = false;
+      document.getElementById('p-state').textContent = '● Recording';
+      document.getElementById('p-timer').textContent = '00:00';
+
+      const maxSec = Number(document.getElementById('f-clip-sec').value) || 6;
+      recTimer = setInterval(() => {
+        elapsedSec++;
+        const m = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+        const s = String(elapsedSec % 60).padStart(2, '0');
+        document.getElementById('p-timer').textContent = `${m}:${s}`;
+        if (elapsedSec >= maxSec && recorder && recorder.state === 'recording') {
+          recorder.stop();
+        }
+      }, 1000);
+
+      toast(`⚡ Generating ${maxSec}s video clip...`);
+    } catch (e) {
+      toast('Could not start video recorder.');
+    }
+  });
+
+  document.getElementById('btn-stop-clip').addEventListener('click', () => {
+    if (recorder && recorder.state === 'recording') {
+      recorder.stop();
+    }
+  });
+
+  // Animated Canvas Render Loop
+  setInterval(() => {
+    tPhase += 0.04;
+    const pal = PALETTES[document.getElementById('f-style').value] || PALETTES['cinematic-neon'];
+    const cam = document.getElementById('f-camera').value;
+    const w = canvas.width;
+    const h = canvas.height;
+
+    const grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, pal.a);
+    grad.addColorStop(1, pal.b);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Motion rings / waves driven by camera selection
+    const cx = w * 0.5 + (cam === 'orbit' ? Math.cos(tPhase) * 55 : 0);
+    const cy = h * 0.5 + (cam === 'drift' ? Math.sin(tPhase) * 24 : 0);
+
+    for (let r = 1; r <= 5; r++) {
+      const baseRadius = cam === 'push'
+        ? ((tPhase * 35 + r * 28) % 130) + 12
+        : r * 24 + Math.sin(tPhase * 1.5 + r) * 8;
+      ctx.strokeStyle = r % 2 === 0 ? pal.p1 : pal.p2;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, baseRadius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    const rawText = document.getElementById('f-prompt').value.trim() || 'FlowClip Studio Motion Scene';
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 13px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText(rawText.slice(0, 66), w / 2, h - 18);
+  }, 36);
+
+  refreshMetaUI();
+  renderPresets();
+})();
+</script>
+</body>
+</html>
